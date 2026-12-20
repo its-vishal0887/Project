@@ -29,6 +29,18 @@ Notely is a full-stack study app that turns a topic into structured, exam-focuse
 
 The Code0 extension is a development-time assistant for this project. It can be used in VS Code to help work on the React frontend, Express/Mongoose backend, debugging, tests, and project documentation. It is not part of the application runtime and does not need to be installed by users or deployed with the app.
 
+### Code0 development activities
+
+> Before submitting, replace these placeholders with 3–5 activities you actually completed using Code0. Do not claim unverified tool usage.
+
+| Activity | How Code0 helped | What I independently verified | Outcome |
+|---|---|---|---|
+| 1. `[Describe a task you performed with Code0]` | `[Describe its assistance]` | `[Describe the tests or checks you ran]` | `[Describe the result]` |
+| 2. `[Describe a task you performed with Code0]` | `[Describe its assistance]` | `[Describe the tests or checks you ran]` | `[Describe the result]` |
+| 3. `[Describe a task you performed with Code0]` | `[Describe its assistance]` | `[Describe the tests or checks you ran]` | `[Describe the result]` |
+| 4. `[Optional fourth task]` | `[Describe its assistance]` | `[Describe the tests or checks you ran]` | `[Describe the result]` |
+| 5. `[Optional fifth task]` | `[Describe its assistance]` | `[Describe the tests or checks you ran]` | `[Describe the result]` |
+
 ## Requirements
 
 - Node.js `^20.19.0` or `>=22.12.0`
