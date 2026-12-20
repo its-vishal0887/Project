@@ -25,6 +25,10 @@ Notely is a full-stack study app that turns a topic into structured, exam-focuse
 - **Payments:** Stripe
 - **Charts and diagrams:** Recharts and Mermaid
 
+## Code0 VS Code Extension
+
+The Code0 extension is a development-time assistant for this project. It can be used in VS Code to help work on the React frontend, Express/Mongoose backend, debugging, tests, and project documentation. It is not part of the application runtime and does not need to be installed by users or deployed with the app.
+
 ## Requirements
 
 - Node.js `^20.19.0` or `>=22.12.0`
