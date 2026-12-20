@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const notesSchema = mongoose.Schema(
+const notesSchema = new mongoose.Schema(
   {
     user: {
       type: mongoose.Schema.Types.ObjectId,

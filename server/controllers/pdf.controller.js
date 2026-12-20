@@ -1,92 +1,88 @@
 import PDFDocument from "pdfkit";
-export const pdfDownload = async (req, res) => {
-  const { result } = req.body;
-  if (!result) {
-    return res.status(400).json({
-      error: "No content provided",
-    });
-  }
-  const doc = new PDFDocument({ margin: 50 });
+import AppError from "../utils/AppError.js";
 
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    'attachment; filename="ExamNotesAI.pdf" ',
-  );
+export const pdfDownload = async (req, res, next) => {
+  try {
+    const { result } = req.body;
+    if (!result || typeof result !== "object") {
+      return next(new AppError("No valid note content provided.", 400));
+    }
 
-  doc.pipe(res);
+    const doc = new PDFDocument({ margin: 50 });
+    doc.on("error", next);
 
-  // Title
-  doc.fontSize(20).text("ExamNotes AI", { align: "center" });
-  doc.moveDown();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="Notely-Notes.pdf"',
+    );
 
-  doc.fontSize(14).text(`Importance: ${result.importance}`);
-  doc.moveDown();
+    doc.pipe(res);
 
-  // =====================
-  // Sub Topics
-  // =====================
-  doc.fontSize(16).text("Sub Topics");
-  doc.moveDown(0.5);
+    doc.fontSize(20).text("Notely", { align: "center" });
+    doc.moveDown();
 
-  Object.entries(result.subTopics).forEach(([star, topics]) => {
+    if (result.importance) {
+      doc.fontSize(14).text(`Importance: ${result.importance}`);
+      doc.moveDown();
+    }
+
+    const subTopics = result.subTopics || {};
+    if (Object.keys(subTopics).length > 0) {
+      doc.fontSize(16).text("Sub Topics");
+      doc.moveDown(0.5);
+
+      Object.entries(subTopics).forEach(([star, topics]) => {
+        doc.moveDown(0.5);
+        doc.fontSize(13).text(`${star} Topics:`);
+        (Array.isArray(topics) ? topics : []).forEach((t) => {
+          doc.fontSize(12).text(`• ${t}`);
+        });
+      });
+
+      doc.moveDown();
+    }
+
+    doc.fontSize(16).text("Notes");
     doc.moveDown(0.5);
-    doc.fontSize(13).text(`${star} Topics:`);
+    doc.fontSize(12).text(String(result.notes || "").replace(/[#*]/g, ""));
+    doc.moveDown();
 
-    topics.forEach((t) => {
-      doc.fontSize(12).text(`• ${t}`);
+    const revisionPoints = Array.isArray(result.revisionPoints)
+      ? result.revisionPoints
+      : [];
+    if (revisionPoints.length > 0) {
+      doc.fontSize(16).text("Revision Points");
+      doc.moveDown(0.5);
+      revisionPoints.forEach((p) => {
+        doc.fontSize(12).text(`• ${p}`);
+      });
+      doc.moveDown();
+    }
+
+    const questions = result.questions || {};
+    doc.fontSize(16).text("Important Questions");
+    doc.moveDown(0.5);
+
+    doc.fontSize(13).text("Short Questions:");
+    (Array.isArray(questions.short) ? questions.short : []).forEach((q) => {
+      doc.fontSize(12).text(`• ${q}`);
     });
-  });
+    doc.moveDown(0.5);
 
-  doc.moveDown();
+    doc.fontSize(13).text("Long Questions:");
+    (Array.isArray(questions.long) ? questions.long : []).forEach((q) => {
+      doc.fontSize(12).text(`• ${q}`);
+    });
+    doc.moveDown(0.5);
 
-  // =====================
-  // Notes
-  // =====================
-  doc.fontSize(16).text("Notes");
-  doc.moveDown(0.5);
+    if (questions.diagram) {
+      doc.fontSize(13).text("Diagram Question:");
+      doc.fontSize(12).text(String(questions.diagram));
+    }
 
-  doc.fontSize(12).text(result.notes.replace(/[#*]/g, ""));
-
-  doc.moveDown();
-
-  // =====================
-  // Revision Points
-  // =====================
-  doc.fontSize(16).text("Revision Points");
-  doc.moveDown(0.5);
-
-  result.revisionPoints.forEach((p) => {
-    doc.fontSize(12).text(`• ${p}`);
-  });
-
-  doc.moveDown();
-
-  // =====================
-  // Questions
-  // =====================
-  doc.fontSize(16).text("Important Questions");
-  doc.moveDown(0.5);
-
-  // Short Questions
-  doc.fontSize(13).text("Short Questions:");
-  result.questions.short.forEach((q) => {
-    doc.fontSize(12).text(`• ${q}`);
-  });
-
-  doc.moveDown(0.5);
-
-  // Long Questions
-  doc.fontSize(13).text("Long Questions:");
-  result.questions.long.forEach((q) => {
-    doc.fontSize(12).text(`• ${q}`);
-  });
-
-  doc.moveDown(0.5);
-
-  // Diagram Question
-  doc.fontSize(13).text("Diagram Question:");
-  doc.fontSize(12).text(result.questions.diagram);
-
-  doc.end();
+    doc.end();
+  } catch (error) {
+    return next(error);
+  }
 };

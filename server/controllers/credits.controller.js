@@ -1,13 +1,7 @@
 import Stripe from "stripe";
-import userModel from "../models/user.model.js";
-import dotenv from "dotenv";
-dotenv.config({});
-
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is missing in .env");
-}
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+import User from "../models/user.model.js";
+import env from "../config/env.js";
+import AppError from "../utils/AppError.js";
 
 const CREDIT_MAP = {
   100: 50,
@@ -15,22 +9,28 @@ const CREDIT_MAP = {
   500: 300,
 };
 
-export const createCreditsOrder = async (req, res) => {
+const getStripeClient = () => {
+  if (!env.stripeSecretKey) {
+    throw new AppError("STRIPE_SECRET_KEY is not configured.", 500);
+  }
+  return new Stripe(env.stripeSecretKey);
+};
+
+export const createCreditsOrder = async (req, res, next) => {
   try {
-    const userId = req.userId;
+    const userId = String(req.userId);
     const { amount } = req.body;
 
     if (!CREDIT_MAP[amount]) {
-      return res.status(400).json({
-        message: "Invalid credit plan",
-      });
+      return next(new AppError("Invalid credit plan.", 400));
     }
 
+    const stripe = getStripeClient();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
-      success_url: `${process.env.CLIENT_URL}/payment-success`,
-      cancel_url: `${process.env.CLIENT_URL}/payment-failed`,
+      success_url: `${env.clientUrl}/payment-success`,
+      cancel_url: `${env.clientUrl}/payment-failed`,
       line_items: [
         {
           price_data: {
@@ -45,56 +45,70 @@ export const createCreditsOrder = async (req, res) => {
       ],
       metadata: {
         userId,
-        credits: CREDIT_MAP[amount],
+        credits: String(CREDIT_MAP[amount]),
       },
     });
 
     return res.status(200).json({
+      success: true,
       url: session.url,
     });
   } catch (error) {
-    return res.status(500).json({
-      message: "Stripe error",
-    });
+    return next(error);
   }
 };
 
-export const stripeWebhook = async (req, res) => {
-  const sign = req.headers["stripe-signature"];
-  let event;
-
+export const stripeWebhook = async (req, res, next) => {
   try {
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      sign,
-      process.env.STRIPE_WEBHOOK_SECRET,
-    );
-  } catch (error) {
-    console.log("❌ Webhook signature error:", error.message);
-    return res.status(400).send("Webhook Error");
-  }
-
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object;
-
-    const userId = session.metadata.userId;
-
-    const creditsToAdd = Number(session.metadata.credits);
-
-    if (!userId || !creditsToAdd) {
-      return res.status(400).json({
-        message: "Invalid metadata",
-      });
+    const sign = req.headers["stripe-signature"];
+    if (!sign) {
+      return res.status(400).send("Missing Stripe signature");
     }
-    const user = await userModel.findByIdAndUpdate(
-      userId,
-      {
-        $inc: { credits: creditsToAdd },
-        $set: { isCreditsAvailable: true },
-      },
-      { new: true },
-    );
-  }
 
-  res.json({ received: true });
+    const stripe = getStripeClient();
+    let event;
+
+    try {
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        sign,
+        env.stripeWebhookSecret,
+      );
+    } catch {
+      return res.status(400).send("Webhook Error");
+    }
+
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      const userId = session.metadata?.userId;
+      const creditsToAdd = Number(session.metadata?.credits);
+
+      if (!userId || !Number.isFinite(creditsToAdd) || creditsToAdd <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid metadata",
+        });
+      }
+
+      const user = await User.findByIdAndUpdate(
+        userId,
+        {
+          $inc: { credits: creditsToAdd },
+          $set: { isCreditAvailable: true },
+        },
+        { new: true },
+      );
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found for credit update",
+        });
+      }
+    }
+
+    return res.json({ received: true });
+  } catch (error) {
+    return next(error);
+  }
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import mermaid from "mermaid";
 
 mermaid.initialize({
@@ -7,7 +7,7 @@ mermaid.initialize({
 });
 
 const cleanMermaidChart = (diagram) => {
-  if (!diagram) return "";
+  if (typeof diagram !== "string" || !diagram.trim()) return "";
 
   let clean = diagram.replace(/\r\n/g, "\n").trim();
 
@@ -23,10 +23,8 @@ const autoFixNodes = (diagram) => {
   const used = new Map();
 
   return diagram.replace(/\[(.*?)\]/g, (match, label) => {
-    // normalize label for key
     const key = label.trim();
 
-    // reuse same node if label already seen
     if (used.has(key)) {
       return used.get(key);
     }
@@ -39,28 +37,39 @@ const autoFixNodes = (diagram) => {
     return node;
   });
 };
+
 const MermaidSetup = ({ diagram }) => {
   const containerRef = useRef(null);
+  const [renderError, setRenderError] = useState(false);
 
   useEffect(() => {
     const renderDiagram = async () => {
+      if (!containerRef.current) return;
       try {
+        setRenderError(false);
         containerRef.current.innerHTML = "";
         const uniqueId = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-
-        //sanitize before render
         const safeChart = autoFixNodes(cleanMermaidChart(diagram));
         const { svg } = await mermaid.render(uniqueId, safeChart);
-        containerRef.current.innerHTML = svg;
-      } catch (error) {
-        console.log("Mermaid Render failed:", error);
+        if (containerRef.current) {
+          containerRef.current.innerHTML = svg;
+        }
+      } catch {
+        setRenderError(true);
       }
     };
     renderDiagram();
   }, [diagram]);
+
   return (
     <div className="bg-white border rounded-lg p-4 overflow-x-auto">
-      <div ref={containerRef} />
+      {renderError ? (
+        <p className="text-sm text-amber-700">
+          Unable to render diagram preview for this topic.
+        </p>
+      ) : (
+        <div ref={containerRef} />
+      )}
     </div>
   );
 };

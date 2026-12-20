@@ -1,34 +1,32 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { serverUrl } from "../App";
-import axios from "axios";
+import { createCreditOrder } from "../services/api";
 
 const Pricing = () => {
   const navigate = useNavigate();
   const [selectedPrice, setSelectedPrice] = useState(null);
   const [paying, setPaying] = useState(false);
   const [payingAmount, setPayingAmount] = useState(null);
+  const [error, setError] = useState("");
+
   const handlePaying = async (amount) => {
+    setError("");
     try {
       setPayingAmount(amount);
       setPaying(true);
-      const result = await axios.post(
-        serverUrl + "/api/v1/credit/order",
-        { amount },
-        { withCredentials: true },
-      );
-      if (result.data.url) {
-        window.location.href = result.data.url;
+      const result = await createCreditOrder(amount);
+      if (result?.url) {
+        window.location.href = result.url;
       }
       setPaying(false);
-    } catch (error) {
+    } catch (err) {
       setPaying(false);
-      console.log(error);
+      setError(err.message || "Unable to start checkout. Please try again.");
     }
   };
   return (
-    <div className="min-h-screen bg-gray-100 px-6 py-10 relative">
+    <div className="min-h-screen bg-linear-to-br from-[#f8f9fd] via-[#f3f6fc] to-[#eaeffe] px-6 py-10 relative text-slate-900">
       <button
         onClick={() => navigate("/")}
         className="flex items-center gap-2 text-gray-600 hover:text-black mb-6"
@@ -44,6 +42,11 @@ const Pricing = () => {
         <p className="text-gray-600 mt-2">
           Choose a plan that fits your study needs
         </p>
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-red-600 font-medium">
+            {error}
+          </p>
+        )}
       </motion.div>
 
       <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">

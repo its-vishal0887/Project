@@ -1,24 +1,26 @@
 import jwt from "jsonwebtoken";
-const isAuthenticated = async (req, res, next) => {
+import env from "../config/env.js";
+import AppError from "../utils/AppError.js";
+
+const isAuthenticated = (req, res, next) => {
   try {
-    let { token } = req.cookies;
+    const { token } = req.cookies || {};
     if (!token) {
-      return res.status(400).json({
-        message: "Token not found.",
-      });
+      return next(new AppError("Authentication required. Token not found.", 401));
     }
-    let verifyToken = jwt.verify(token, process.env.JWT_SECRET);
-    if (!verifyToken) {
-      return res.status(400).json({
-        message: "User doesn't have valid token",
-      });
+
+    const decoded = jwt.verify(token, env.jwtSecret);
+    if (!decoded?.userId) {
+      return next(new AppError("Invalid authentication token.", 401));
     }
-    req.userId = verifyToken.userId;
-    next();
+
+    req.userId = decoded.userId;
+    return next();
   } catch (error) {
-    return res.status(500).json({
-      message: `is auth error ${error}`,
-    });
+    if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+      return next(new AppError("Invalid or expired authentication token.", 401));
+    }
+    return next(error);
   }
 };
 

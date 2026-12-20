@@ -3,7 +3,7 @@ import Home from "./pages/Home";
 import Auth from "./pages/Auth";
 
 import { Navigate, Route, Routes } from "react-router-dom";
-import { getCurrentUser } from "./services/api";
+import { getCurrentUser, serverUrl } from "./services/api";
 
 import { useDispatch, useSelector } from "react-redux";
 import History from "./pages/History";
@@ -11,7 +11,8 @@ import Notes from "./pages/Notes";
 import Pricing from "./pages/Pricing";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentFailed from "./pages/PaymentFailed";
-export const serverUrl = "https://ai-notes-generator-server.onrender.com";
+
+export { serverUrl };
 
 const App = () => {
   const dispatch = useDispatch();

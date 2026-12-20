@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import MermaidSetup from "./MermaidSetup";
 import RechartSetup from "./RechartSetup";
 import { downloadPDF } from "../services/api";
+import { useToast } from "../context/ToastContext";
 const markDownComponent = {
   h1: ({ children }) => (
     <h1 className="text-2xl font-bold text-indigo-700 mt-6 mb-4 border-b pb-2">
@@ -34,14 +35,35 @@ const markDownComponent = {
 };
 const FinalResult = ({ result }) => {
   const [quickRevision, setQuickRevision] = useState(false);
-  if (
-    !result ||
-    !result.subTopics ||
-    !result.questions ||
-    !result.questions.short ||
-    !result.questions.long ||
-    !result.revisionPoints
-  ) {
+  const [downloading, setDownloading] = useState(false);
+  const { showToast } = useToast();
+
+  const subTopics =
+    result?.subTopics && typeof result.subTopics === "object"
+      ? result.subTopics
+      : {};
+  const questions =
+    result?.questions && typeof result.questions === "object"
+      ? result.questions
+      : {};
+  const shortQuestions = Array.isArray(questions.short) ? questions.short : [];
+  const longQuestions = Array.isArray(questions.long) ? questions.long : [];
+  const revisionPoints = Array.isArray(result?.revisionPoints)
+    ? result.revisionPoints
+    : [];
+  const charts = Array.isArray(result?.charts) ? result.charts : [];
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      await downloadPDF(result);
+    } catch (error) {
+      showToast(error.message || "PDF download failed", "error");
+    } finally {
+      setDownloading(false);
+    }
+  };
+  if (!result) {
     return null;
   }
   return (
@@ -62,23 +84,24 @@ const FinalResult = ({ result }) => {
             {quickRevision ? "Exit Revision Mode" : "Quick Revision (5 min)"}
           </button>
           <button
-            onClick={() => downloadPDF(result)}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700"
+            disabled={downloading}
+            onClick={handleDownloadPdf}
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            ⬇️ Download PDF
+            {downloading ? "Preparing PDF..." : "⬇️ Download PDF"}
           </button>
         </div>
       </div>
       {!quickRevision && (
         <section>
           <SectionHeader icon="⭐" title="Sub Topics" color="indigo" />
-          {Object.entries(result.subTopics).map(([star, topics]) => (
+          {Object.entries(subTopics).map(([star, topics]) => (
             <div key={star} className="mb-3 ">
               <p className="font-medium text-indigo-600 mb-1">
                 {star} Priority
               </p>
               <ul className="list-disc ml-6 text-gray-700">
-                {topics.map((t, i) => (
+                {(Array.isArray(topics) ? topics : []).map((t, i) => (
                   <li key={i}>{t}</li>
                 ))}
               </ul>
@@ -88,7 +111,7 @@ const FinalResult = ({ result }) => {
       )}
       {!quickRevision && (
         <section>
-          <SectionHeader icon="📝" title="Deatiled Notes" color="purple" />
+          <SectionHeader icon="📝" title="Detailed Notes" color="purple" />
           <div className="bg-white border border-gray-200 rounded-xl p-6">
             <ReactMarkdown components={markDownComponent}>
               {result.notes}
@@ -102,7 +125,7 @@ const FinalResult = ({ result }) => {
             ⚡ Exam Quick Revision Points
           </h3>
           <ul className="list-disc ml-6 space-y-1 text-gray-800">
-            {result.revisionPoints.map((p, i) => (
+            {revisionPoints.map((p, i) => (
               <li key={i}>{p}</li>
             ))}
           </ul>
@@ -118,10 +141,10 @@ const FinalResult = ({ result }) => {
           </p>
         </section>
       )}
-      {result.charts?.length > 0 && (
+      {charts.length > 0 && (
         <section>
           <SectionHeader icon="📈" title="Visual Charts" color="indigo" />
-          <RechartSetup charts={result.charts} />
+          <RechartSetup charts={charts} />
           <p className="mt-3 text-xs text-gray-500 italic">
             ℹ️ If you need this Charts for future reference or revision, you can
             save it by taking a screenshot.
@@ -129,7 +152,7 @@ const FinalResult = ({ result }) => {
         </section>
       )}
 
-      {result.charts && result.charts.length === 0 && (
+      {charts.length === 0 && (
         <p className="text-sm text-gray-400 italic">
           📉 Charts are not relevant for this topic.
         </p>
@@ -140,19 +163,19 @@ const FinalResult = ({ result }) => {
 
         <p className="font-medium ">Short Questions</p>
         <ul className="list-disc ml-6 text-gray-700">
-          {result.questions.short.map((q, i) => (
+          {shortQuestions.map((q, i) => (
             <li key={i}>{q}</li>
           ))}
         </ul>
         <p className="font-medium mt-4">Long Questions</p>
         <ul className="list-disc ml-6 text-gray-700">
-          {result.questions.long.map((q, i) => (
+          {longQuestions.map((q, i) => (
             <li key={i}>{q}</li>
           ))}
         </ul>
         <p className="font-medium mt-4">Diagram Question</p>
         <ul className="list-disc ml-6 text-gray-700">
-          <li>{result.questions.diagram}</li>
+          <li>{questions.diagram || "No diagram question generated."}</li>
         </ul>
       </section>
     </div>

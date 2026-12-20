@@ -29,7 +29,7 @@ const RechartSetup = ({ charts }) => {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               {/* BAR CHART */}
-              {c.type === "bar" && (
+              {c.type === "bar" && Array.isArray(c.data) && (
                 <BarChart data={c.data}>
                   <XAxis dataKey="name" />
                   <YAxis />
@@ -43,7 +43,7 @@ const RechartSetup = ({ charts }) => {
               )}
 
               {/* LINE CHART */}
-              {c.type === "line" && (
+              {c.type === "line" && Array.isArray(c.data) && (
                 <LineChart data={c.data}>
                   <XAxis dataKey="name" />
                   <YAxis />
@@ -58,7 +58,7 @@ const RechartSetup = ({ charts }) => {
               )}
 
               {/* PIE CHART */}
-              {c.type === "pie" && (
+              {c.type === "pie" && Array.isArray(c.data) && (
                 <PieChart>
                   <Tooltip />
                   <Pie

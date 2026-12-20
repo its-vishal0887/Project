@@ -1,15 +1,20 @@
 import React from "react";
 
 const Sidebar = ({ result }) => {
-  if (
-    !result ||
-    !result.subTopics ||
-    !result.questions ||
-    !result.questions.short ||
-    !result.questions.long
-  ) {
+  if (!result) {
     return null;
   }
+  const subTopics =
+    result.subTopics && typeof result.subTopics === "object"
+      ? result.subTopics
+      : {};
+  const questions =
+    result.questions && typeof result.questions === "object"
+      ? result.questions
+      : {};
+  const shortQuestions = Array.isArray(questions.short) ? questions.short : [];
+  const longQuestions = Array.isArray(questions.long) ? questions.long : [];
+
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-6">
       <div className="flex items-center gap-2">
@@ -22,7 +27,7 @@ const Sidebar = ({ result }) => {
         <p className="text-sm font-semibold text-gray-700 mb-3">
           ⭐ Sub Topics (Priority Wise)
         </p>
-        {Object.entries(result.subTopics).map(([star, topics]) => (
+        {Object.entries(subTopics).map(([star, topics]) => (
           <div
             key={star}
             className="mb-3 rounded-lg bg-gray-50 border border-gray-200 p-3"
@@ -31,7 +36,7 @@ const Sidebar = ({ result }) => {
               {star} Priority
             </p>
             <ul className="list-disc ml-4 text-sm text-gray-700 space-y-1">
-              {topics.map((t, i) => (
+              {(Array.isArray(topics) ? topics : []).map((t, i) => (
                 <li key={i}>{t}</li>
               ))}
             </ul>
@@ -55,7 +60,7 @@ const Sidebar = ({ result }) => {
             Short Questions
           </p>
           <ul className="list-disc ml-4 text-sm text-gray-700 space-y-1">
-            {result.questions.short.map((t, i) => (
+            {shortQuestions.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
           </ul>
@@ -65,7 +70,7 @@ const Sidebar = ({ result }) => {
             Long Questions
           </p>
           <ul className="list-disc ml-4 text-sm text-gray-700 space-y-1">
-            {result.questions.long.map((t, i) => (
+            {longQuestions.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
           </ul>
@@ -75,7 +80,7 @@ const Sidebar = ({ result }) => {
             Diagram Question
           </p>
           <ul className="list-disc ml-4 text-sm text-gray-700 space-y-1">
-            <li>{result.questions.diagram}</li>
+            <li>{questions.diagram || "No diagram question generated."}</li>
           </ul>
         </div>
       </section>

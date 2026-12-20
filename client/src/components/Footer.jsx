@@ -2,108 +2,121 @@ import { motion } from "motion/react";
 import logo from "../assets/logo.png";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import axios from "axios";
-import { serverUrl } from "../App";
 import { setUserData } from "../redux/userSlice";
+import { logoutUser } from "../services/api";
+import { useToast } from "../context/ToastContext";
 
 const Footer = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { showToast } = useToast();
+
   const handleSignOut = async () => {
     try {
-      await axios.get(serverUrl + "/api/v1/auth/logout", {
-        withCredentials: true,
-      });
+      await logoutUser();
       dispatch(setUserData(null));
       navigate("/auth");
     } catch (error) {
-      console.log(error);
+      showToast(error.message || "Failed to sign out", "error");
     }
   };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
+    <motion.footer
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6 }}
-      className="z-10 mx-6 mb-6 mt-24 rounded-2xl bg-linear-to-r from-black/90 via-black/80 to-black/90 backdrop-blur2xl border border-white/10 px-8 py-8 shadow-[0_25px_60px_rgba(0,0,0,0.7)]"
+      transition={{ duration: 0.5 }}
+      className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-10"
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-        <motion.div
-          className="flex flex-col gap-4 transform-gpu"
-          whileHover={{ rotateX: 6, rotateY: -6 }}
-          style={{ transformStyle: "preserve-3d" }}
-        >
-          <div
-            className="flex items-center gap-3 cursor-pointer"
-            style={{ transform: "translateZ(20px)" }}
-          >
-            <img src={logo} alt="logo" className="h-9 w-9 object-contain" />
-            <span
-              className="text-lg font-semibold bg-linear-to-r from-white via-gray-300 to-white bg-clip-text text-transparent"
-              style={{ textShadow: "0 6px 18px rgba(0,0,0,0.4" }}
+      <div className="rounded-2xl bg-linear-to-br from-white/95 via-[#f8faff]/95 to-[#eef2ff]/95 backdrop-blur-xl border border-white px-7 sm:px-10 py-8 shadow-[0_18px_45px_rgba(148,163,184,0.22)]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+          <div className="flex flex-col gap-3">
+            <div
+              onClick={() => navigate("/")}
+              className="flex items-center gap-2.5 cursor-pointer"
             >
-              ExamNotes <span className="text-gray-400">AI</span>
-            </span>
+              <img
+                src={logo}
+                alt="Notely logo"
+                className="h-8 w-8 rounded-lg object-contain"
+              />
+              <div className="leading-tight">
+                <span className="block text-lg font-bold tracking-tight text-slate-900">
+                  Note<span className="text-indigo-500">ly</span>
+                </span>
+                <span className="block text-[10px] text-slate-500 -mt-0.5">
+                  Capture ideas, effortlessly
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+              Notely AI helps students generate exam-focused notes, revision
+              material, diagrams, and printable PDFs using AI.
+            </p>
           </div>
-          <p className="text-sm text-gray-300 max-w-sm">
-            ExamNotes AI helps students generate exam-focused notes,revision
-            material, diagrams, and printable PDFs using AI.
-          </p>
-        </motion.div>
-        <div className="text-center">
-          <ul className="space-y-2 text-sm">
-            <h1 className="text-sm font-semibold text-white mb-4">
+
+          <div className="md:mx-auto">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
               Quick Links
-            </h1>
-            <li
-              onClick={() => navigate("/notes")}
-              className="text-gray-300 hover:text-white transition-colors"
-            >
-              Notes
-            </li>
-            <li
-              onClick={() => navigate("/history")}
-              className="text-gray-300 hover:text-white transition-colors"
-            >
-              History
-            </li>
-            <li
-              onClick={() => navigate("/pricing")}
-              className="text-gray-300 hover:text-white transition-colors"
-            >
-              Add Credits
-            </li>
-          </ul>
+            </h4>
+            <ul className="space-y-2 text-xs font-medium text-slate-700">
+              <li
+                onClick={() => navigate("/notes")}
+                className="hover:text-indigo-600 transition-colors cursor-pointer"
+              >
+                Notes
+              </li>
+              <li
+                onClick={() => navigate("/history")}
+                className="hover:text-indigo-600 transition-colors cursor-pointer"
+              >
+                History
+              </li>
+              <li
+                onClick={() => navigate("/pricing")}
+                className="hover:text-indigo-600 transition-colors cursor-pointer"
+              >
+                Pricing
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:mx-auto">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">
+              Support &amp; Account
+            </h4>
+            <ul className="space-y-2 text-xs font-medium text-slate-700">
+              <li
+                onClick={() => navigate("/auth")}
+                className="hover:text-indigo-600 transition-colors cursor-pointer"
+              >
+                Sign in
+              </li>
+              <li
+                onClick={handleSignOut}
+                className="hover:text-red-600 transition-colors cursor-pointer"
+              >
+                Sign out
+              </li>
+              <li>
+                <a
+                  href="mailto:support@notely.app"
+                  className="hover:text-indigo-600 transition-colors"
+                >
+                  Email support
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div className="text-center">
-          <ul className="space-y-2 text-sm">
-            <h1 className="text-sm font-semibold text-white mb-4">
-              Support & Account
-            </h1>
-            <li
-              onClick={() => navigate("/auth")}
-              className="text-gray-300 hover:text-white transition-colors"
-            >
-              SignIn
-            </li>
-            <li
-              onClick={handleSignOut}
-              className="text-red-400 hover:text-red-300 transition-colors"
-            >
-              SignOut
-            </li>
-            <li className="text-gray-300 hover:text-white transition-colors">
-              support@examnotes.com
-            </li>
-          </ul>
-        </div>
+
+        <div className="my-5 h-px bg-slate-200/60" />
+        <p className="text-center text-[11px] text-slate-400">
+          &copy; {new Date().getFullYear()} Notely. All rights reserved.
+        </p>
       </div>
-      <div className="my-6 h-px bg-white/10" />
-      <p className="text-center text-xs text-gray-500">
-        &copy; {new Date().getFullYear()} ExamNotes AI. All rights reserved.
-      </p>
-    </motion.div>
+    </motion.footer>
   );
 };
 

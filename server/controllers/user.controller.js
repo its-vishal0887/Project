@@ -1,21 +1,18 @@
-import userModel from "../models/user.model.js";
+import User from "../models/user.model.js";
+import AppError from "../utils/AppError.js";
 
-export const getCurrentUser = async (req, res) => {
+export const getCurrentUser = async (req, res, next) => {
   try {
-    const userId = req.userId;
-    const user = await userModel.findById(userId);
+    const user = await User.findById(req.userId);
     if (!user) {
-      return res.status(404).json({
-        message: "Current user is not found.",
-      });
+      return next(new AppError("Current user not found.", 404));
     }
+
     return res.status(200).json({
+      success: true,
       user,
     });
   } catch (error) {
-    res.status(500).json({
-      message: `getCurrentUser error ${error}`,
-      success: false,
-    });
+    return next(error);
   }
 };

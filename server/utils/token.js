@@ -1,12 +1,11 @@
 import jwt from "jsonwebtoken";
+import env from "../config/env.js";
 
-export const generateToken = async (userId) => {
-  try {
-    const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
-    });
-    return token;
-  } catch (error) {
-    console.log(error);
+export const generateToken = (userId) => {
+  if (!env.jwtSecret) {
+    throw new Error("JWT_SECRET is missing in environment variables");
   }
+  return jwt.sign({ userId }, env.jwtSecret, {
+    expiresIn: "7d",
+  });
 };
